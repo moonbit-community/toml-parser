@@ -62,6 +62,7 @@ impl @lexbuf.Scannable for Lexer with fn set_scan_cursor(self, cursor) {
 fn column_width(input : StringView, start : Int32, end : Int32) -> Int32 {
   let mut width = end - start
   for i in start..<end {
+    #trust_unsafe
     if i > 0 &&
       input.unsafe_get(i).is_trailing_surrogate() &&
       input.unsafe_get(i - 1).is_leading_surrogate() {
@@ -103,6 +104,7 @@ fn Lexer::new_line(self : Lexer) -> Unit {
 /// `\n`, `\r\n`, and a `\r` on its own.
 fn Lexer::count_new_lines(self : Lexer, text : StringView) -> Unit {
   let len = text.length()
+  #trust_unsafe
   for i in 0..<len {
     let c = text.unsafe_get(i)
     if c == '\n' ||

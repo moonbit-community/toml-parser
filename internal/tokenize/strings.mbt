@@ -40,9 +40,11 @@ fn Lexer::read_escape(
     re"^b" => sb.write_char('\u0008')
     re"^f" => sb.write_char('\u000C')
     re"^e" => sb.write_char('\u001B')
-    re"^x" + (re"[0-9a-fA-F]{2}" as hex) =>
+    re"^x" + (re"[0-9a-fA-F]{2}" as hex) => {
       // Two hex digits are always a valid character.
+      #trust_unsafe
       sb.write_char(hex_value(hex).unsafe_to_char())
+    }
     re"^x" =>
       fail(self.error("Invalid hex escape sequence: expected 2 hex digits"))
     re"^u" + (re"[0-9a-fA-F]{4}" as hex) => {

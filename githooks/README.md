@@ -7,7 +7,7 @@ This directory contains Git hooks to ensure code quality and consistency in the 
 To enable the hooks for this repository, run:
 
 ```bash
-./.githooks/setup.sh
+moon run --target wasm githooks/setup.mbtx
 ```
 
 Or manually configure:

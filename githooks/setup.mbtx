@@ -1,0 +1,57 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+/// Setup script for MoonBit pre-commit hooks.
+/// Run this script to configure Git hooks for this repository.
+fn main {
+  println("🔧 Setting up MoonBit pre-commit hooks...")
+
+  let rev_parse = @process.run(
+    "git",
+    ["rev-parse", "--show-toplevel"],
+    stdout=Collect,
+    accepted_exit_code=code => code == 0,
+  )
+  let repo_root = rev_parse.stdout_text().trim().to_owned()
+
+  // Configure Git to use the custom hooks directory
+  @process.run(
+    "git",
+    ["config", "core.hooksPath", ".githooks"],
+    cwd=repo_root,
+    accepted_exit_code=code => code == 0,
+  )
+  |> ignore
+
+  // Make all hook files executable on Unix platforms
+  let hooks_dir = @path.Path(repo_root).join(".githooks").to_string()
+  if !(@async.platform is Windows) && @fs.exists(hooks_dir) {
+    for entry in @fs.readdir(hooks_dir, sort=true) {
+      if entry.has_suffix(".md") || entry.has_suffix(".mbtx") {
+        continue
+      }
+      let path = @path.Path(hooks_dir).join(entry).to_string()
+      if @fs.kind(path) is Regular {
+        @fs.chmod(path, 0o755)
+      }
+    }
+  }
+
+  let message =
+    #|✅ Git hooks configured successfully!
+    #|
+    #|📝 The following hooks are now active:
+    #|   - pre-commit: Runs 'moon check' before each commit
+    #|
+    #|💡 To disable hooks temporarily, use: git commit --no-verify
+    #|   (Not recommended for production commits)
+    #|
+  println(message)
+}
