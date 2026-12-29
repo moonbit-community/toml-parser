@@ -56,6 +56,7 @@ fn Lexer::next_token(self : Lexer) -> Token raise {
   guard self.offset < self.input.length() else {
     EOF(loc={ start, end: start, })
   }
+  #trust_unsafe
   match self.input.unsafe_get(self.offset) {
     'a'..<='z' | 'A'..<='Z' | '_' => self.bare_key(start)
     '0'..<='9' | '+' | '-' => self.number_or_key(start)
@@ -84,6 +85,7 @@ fn Lexer::bare_key(self : Lexer, start : Position) -> Token {
 ///|
 /// Lexes a newline or a punctuation token.
 fn Lexer::punctuation(self : Lexer, start : Position) -> Token raise {
+  #trust_unsafe
   let c = self.input.unsafe_get(self.offset)
   self.offset += 1
   match c {
@@ -226,6 +228,7 @@ fn Lexer::datetime_token(
   start : Position,
 ) -> Token raise {
   let len = text.length()
+  #trust_unsafe
   let date = text.unsafe_view(start=0, end=10)
   validate_date(date)
   if len == 10 {
@@ -239,13 +242,16 @@ fn Lexer::datetime_token(
   } nobreak {
     len
   }
+  #trust_unsafe
   validate_time(text.unsafe_view(start=11, end=offset_start))
+  #trust_unsafe
   let datetime = text.unsafe_view(start=0, end=offset_start)
   let value : @datetime.TomlDateTime = if offset_start == len {
     LocalDateTime(datetime.to_owned())
   } else if text[offset_start] is ('Z' | 'z') {
     OffsetDateTime("\{datetime}Z")
   } else {
+    #trust_unsafe
     let offset = text.unsafe_view(start=offset_start, end=len)
     validate_timezone_offset(offset)
     OffsetDateTime("\{datetime}\{offset}")
@@ -265,7 +271,9 @@ fn Lexer::radix_number(
   start : Position,
 ) -> Token raise {
   let mut result = 0L
-  for ch in raw.unsafe_view(start=2, end=raw.length()) {
+  #trust_unsafe
+  let digits = raw.unsafe_view(start=2, end=raw.length())
+  for ch in digits {
     let digit = match ch {
       '_' => continue
       '0'..<='9' => (ch.to_int() - '0').to_int64()
@@ -283,6 +291,7 @@ fn Lexer::radix_number(
     None | Some('.' | ' ' | '\t' | '\r' | '\n' | ',' | ']' | '}' | '#') =>
       IntegerToken(result, loc=self.span(start), raw=raw.to_owned())
     Some(ch) => {
+      #trust_unsafe
       let prefix = raw.unsafe_view(start=0, end=2)
       fail(
         self.error(
@@ -317,6 +326,7 @@ fn Lexer::decimal_number(
   }
   // A leading zero makes a bare key; checked before the decimal point, so
   // `01.23` is not a float.
+  #trust_unsafe
   if raw[digits_start] == '0' &&
     raw
     .unsafe_view(start=digits_start + 1, end=int_end)
@@ -340,6 +350,7 @@ fn Lexer::decimal_number(
   }
   let loc = self.span(start)
   // The number without its `+` and underscores.
+  #trust_unsafe
   let s = raw.unsafe_view(start=if has_sign { 1 } else { 0 }, end=raw.length())
   let s = if s.contains_char('_') { strip_underscores(s)[:] } else { s }
   if int_end < raw.length() {

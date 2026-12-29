@@ -19,6 +19,7 @@ fn escape_toml_string(s : String) -> String {
         let hex = StringBuilder()
         for i in 3>=..0 {
           let digit = (code >> (i * 4)) & 0xF
+          #trust_unsafe
           if digit < 10 {
             hex.write_char(Int32::unsafe_to_char('0'.to_int() + digit))
           } else {
