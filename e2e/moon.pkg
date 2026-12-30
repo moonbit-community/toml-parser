@@ -8,5 +8,5 @@ import {
 
 import {
   "moonbit-community/toml-e2e" @e2e,
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 } for "test"
